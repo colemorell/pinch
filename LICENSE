@@ -1,0 +1,30 @@
+Pinch — Source-Available License
+Copyright (c) 2026 Cole Morell. All rights reserved.
+
+Pinch is a shipping application that is published and actively distributed by
+the copyright holder on the Apple App Store. This source code is made publicly
+available for reference, learning, and personal experimentation only. It is
+NOT open source and is NOT placed in the public domain.
+
+You MAY:
+  - View, clone, and study the source code.
+  - Build and run the app locally on devices you own, for personal,
+    non-commercial experimentation and learning.
+
+You MAY NOT, without prior written permission from the copyright holder:
+  - Redistribute, republish, sublicense, sell, or otherwise share the source
+    code or any derivative work, in source or binary form.
+  - Submit, publish, or distribute this app or any derivative of it to the
+    Apple App Store or any other store or public distribution channel.
+  - Use the software, in whole or in part, for any commercial purpose.
+  - Remove, obscure, or alter this notice or the copyright attribution.
+
+No trademark, brand, name, logo, or App Store listing rights are granted.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHOR OR COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
