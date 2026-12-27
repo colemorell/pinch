@@ -28,13 +28,11 @@ class PhoneSessionHandler: NSObject, WCSessionDelegate, ObservableObject {
             WCSession.default.delegate = self
             WCSession.default.activate()
             
-            // Initialize MPVolumeView for volume control UI (hidden)
             volumeView = MPVolumeView(frame: CGRect(x: -1000, y: -1000, width: 0, height: 0))
             if let window = UIApplication.shared.windows.first {
                 window.addSubview(volumeView!)
             }
             
-            // Setup a progress timer to send now playing updates periodically if access granted
             progressTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true, block: { [weak self] _ in
                 guard let self = self else { return }
                 if self.musicAccessGranted {
@@ -84,7 +82,6 @@ class PhoneSessionHandler: NSObject, WCSessionDelegate, ObservableObject {
                 self.requestStatus()
             }
         }
-        // Handle system volume control
         if let volume = message["setVolume"] as? Float ?? message["volume"] as? Float {
             DispatchQueue.main.async {
                 print("Adjusting system volume to: \(volume)")
@@ -188,14 +185,12 @@ class PhoneSessionHandler: NSObject, WCSessionDelegate, ObservableObject {
     }
 
     // MARK: - Volume Control
-    // Re-enable system volume control via MPVolumeView
     private func setSystemVolume(_ volume: Float) {
         guard let volumeView = self.volumeView else { return }
         let clampedVolume = min(max(volume, 0.0), 1.0)
         for subview in volumeView.subviews {
             if let slider = subview as? UISlider {
                 slider.setValue(clampedVolume, animated: false)
-                // Send value changed event
                 slider.sendActions(for: .valueChanged)
                 break
             }
@@ -259,11 +254,9 @@ class PhoneSessionHandler: NSObject, WCSessionDelegate, ObservableObject {
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         print("WCSession activated: state=\(activationState.rawValue), error=\(String(describing: error))")
-        // --- Patch: Actively push now playing info to Watch immediately upon activation ---
         DispatchQueue.main.async {
             self.sendNowPlayingUpdate()
         }
-        // Also send a "getCurrentTrack" action to the Watch to trigger it to display info
         session.sendMessage(["action": "getCurrentTrack"], replyHandler: nil, errorHandler: { error in
             print("getCurrentTrack request (activation) failed: \(error.localizedDescription)")
         })
@@ -272,7 +265,6 @@ class PhoneSessionHandler: NSObject, WCSessionDelegate, ObservableObject {
         }, errorHandler: { error in
             print("Status request failed: \(error.localizedDescription)")
         })
-        // Add retry delay to recheck connectivity
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             if !WCSession.default.isReachable {
                 print("Retrying connection to Watch...")
@@ -295,7 +287,6 @@ class PhoneSessionHandler: NSObject, WCSessionDelegate, ObservableObject {
                 WCSession.default.activate()
             }
         }
-        // Do not send now playing update until music access is granted
     }
 
     @objc private func nowPlayingChanged() {

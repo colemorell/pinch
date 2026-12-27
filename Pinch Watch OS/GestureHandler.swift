@@ -5,14 +5,12 @@
 //  Created by Cole Morell on 10/8/25.
 //
 
-
 import Foundation
 import CoreMotion
 import WatchKit
 import WatchConnectivity
 
 class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
-    // Keep the watch screen awake during volume control
     private var runtimeSession: WKExtendedRuntimeSession?
     var isCalibrated: Bool {
         let hasWristDown = UserDefaults.standard.object(forKey: "wristDownGravityZ") != nil
@@ -26,7 +24,6 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
     private var shakeType: Int {
         UserDefaults.standard.integer(forKey: "shakeType")
     }
-    // Shake counter for multi-shake detection
     private var shakeCount: Int = 0
     private var isAppActive: Bool {
         WKExtension.shared().applicationState == .active
@@ -47,10 +44,9 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
     @Published var progress: Double = 0
     @Published var duration: Double = 0
     @Published var latestGyroY: Double? = nil
-    @Published var calibrationStep: Int = 0 // 0 = not started, 1 = A pending, 2 = B pending, 3 = done
+    @Published var calibrationStep: Int = 0
     @Published var isVolumeControlActive: Bool = false
     @Published var showVolumeView: Bool = false
-    // Stores the baseline pitch at the start of a volume control session
     private var sessionBaselinePitch: Double? = nil
 
     private var lastPinchTime: Date? = nil
@@ -71,7 +67,6 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
     
     override init() {
         super.init()
-        // Load calibration data from UserDefaults
         let defaults = UserDefaults.standard
         if let savedA = defaults.value(forKey: "pointA") as? Double {
             self.pointA = savedA
@@ -95,18 +90,14 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
     // MARK: - Start Motion Updates
     func startMotionUpdates() {
         motionManager.deviceMotionUpdateInterval = 0.05
-        // --- Begin Patch: Start persistent runtime session for background shake detection ---
         runtimeSession?.invalidate()
         runtimeSession = WKExtendedRuntimeSession()
         runtimeSession?.delegate = self
         runtimeSession?.start()
         print("[Runtime] Persistent session started for shake detection.")
-        // --- End Patch ---
         motionManager.startDeviceMotionUpdates(to: .main) { [weak self] (data, error) in
             guard let self = self, let motion = data else { return }
-            // No longer stop updates if app is inactive; just skip haptics/commands inside handlers.
             if !self.isAppActive {
-                // Still read motion data but don't trigger haptics or send commands
             }
 
             self.currentPitch = motion.attitude.pitch
@@ -116,7 +107,6 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
             let userAccel = motion.userAcceleration
             let magnitude = sqrt(userAccel.x * userAccel.x + userAccel.y * userAccel.y + userAccel.z * userAccel.z)
 
-            // Shake threshold depends on shake sensitivity
             let baseThreshold = 2.2
             let sensitivityAdjusted = baseThreshold - (Double(self.shakeSensitivity) * 0.4)
             if magnitude > sensitivityAdjusted {
@@ -126,7 +116,6 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     func handleShakeGesture() {
-        // Print active shake sensitivity and type for debugging
         print("[Shake] Sensitivity: \(shakeSensitivity), Type: \(shakeType == 1 ? "Triple" : "Double")")
         if !isAppActive {
             print("[Shake] Detected shake while inactive — ignoring haptics and commands.")
@@ -156,28 +145,23 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
 
         if volumeAdjustmentInProgress { return }
 
-        // Prevent rapid re-triggers (cooldown)
         if let lastCooldown = lastShakeTime, now.timeIntervalSince(lastCooldown) < cooldownInterval {
             print("[Shake] Shake cooldown active")
             return
         }
 
-        // Only count shakes if wrist is in valid height
         if percent < 0.25 {
             print("[Shake] Below 25% threshold")
-            // Reset shakeCount if not in valid zone
             shakeCount = 0
             lastShakeDetectedTime = nil
             return
         }
 
         if let last = lastShakeDetectedTime, now.timeIntervalSince(last) < shakeInterval {
-            // Consecutive shake
             shakeCount += 1
             print("[Shake] Detected shake \(shakeCount)/\(requiredShakes)")
             lastShakeDetectedTime = now
         } else {
-            // Too much time since last shake, reset counter
             shakeCount = 1
             print("[Shake] First shake detected, waiting for \(requiredShakes == 3 ? "triple" : "double")-shake")
             lastShakeDetectedTime = now
@@ -199,7 +183,6 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
     private func confirmVolumeSelection(finalVolume: Int, timer: Timer?) {
         self.sendVolumeToPhone(finalVolume)
         self.lastSentVolume = finalVolume
-        // Stronger confirmation haptic: notification, then success after short delay
         WKInterfaceDevice.current().play(.notification)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
             WKInterfaceDevice.current().play(.success)
@@ -208,9 +191,7 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
         self.isVolumeControlActive = false
         self.showVolumeView = false
         timer?.invalidate()
-        // Cooldown
         self.lastShakeTime = Date()
-        // End the extended runtime session
         runtimeSession?.invalidate()
         print("[Runtime] Extended runtime session ended.")
     }
@@ -219,13 +200,11 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
         self.volumeAdjustmentInProgress = true
         self.isVolumeControlActive = true
         self.showVolumeView = true
-        // Start the extended runtime session to keep screen awake
         runtimeSession?.invalidate()
         runtimeSession = WKExtendedRuntimeSession()
         runtimeSession?.delegate = self
         runtimeSession?.start()
         print("[Runtime] Extended runtime session started.")
-        // Capture the current pitch as the baseline for this session (no longer used for offset)
         if let motion = self.motionManager.deviceMotion {
             self.sessionBaselinePitch = motion.attitude.pitch
             print("Session baseline pitch: \(self.sessionBaselinePitch!)")
@@ -237,32 +216,24 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
         var lastSentVolume: Int = self.lastSentVolume >= 0 ? self.lastSentVolume : 50
         self.lastSentVolume = lastSentVolume
 
-        // Haptic feedback detents every 5%
         var lastHapticDetent: Int = (lastSentVolume * 100 / maxVolume) / 5
 
-        // For inactivity detection
         var lastSignificantMotionTime = Date()
         let inactivityTimeout: TimeInterval = 1.5
 
-        // For periodic sending
         var lastSendTime = Date()
         let sendInterval: TimeInterval = 0.2
 
-        // Steady-hold confirmation fallback
         var lastSteadyVolume: Int = lastSentVolume
         var steadyStartTime: Date? = nil
         let steadyHoldDuration: TimeInterval = 0.6
         var selectionConfirmed = false
 
-        // Track session start time for fallback timeout
         let sessionStartTime = Date()
-        // Preserve initial phone volume for possible revert
         let startInitialPhoneVolume = self.initialPhoneVolume
 
-        // Manual double-pinch confirmation logic variables
         var lastPinchTimeSession: Date? = nil
 
-        // Timer for periodic updates
         let timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] timer in
             guard let self = self else { timer.invalidate(); return }
             if !self.isVolumeControlActive {
@@ -421,10 +392,8 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
             if let currentPitch = self.currentPitch {
                 self.pointA = currentPitch
                 print("setPointA() called — pitch: \(self.pointA!)")
-                // Save pointA to UserDefaults
                 UserDefaults.standard.set(self.pointA, forKey: "pointA")
                 UserDefaults.standard.synchronize()
-                // Save wristDownGravityZ and viewingGravityZ if present
                 if let wristDown = self.wristDownGravityZ {
                     UserDefaults.standard.set(wristDown, forKey: "wristDownGravityZ")
                 }
@@ -446,10 +415,8 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
             if let currentPitch = self.currentPitch {
                 self.pointB = currentPitch
                 print("setPointB() called — pitch: \(self.pointB!)")
-                // Save pointB to UserDefaults
                 UserDefaults.standard.set(self.pointB, forKey: "pointB")
                 UserDefaults.standard.synchronize()
-                // Save wristDownGravityZ and viewingGravityZ if present
                 if let wristDown = self.wristDownGravityZ {
                     UserDefaults.standard.set(wristDown, forKey: "wristDownGravityZ")
                 }
@@ -467,13 +434,11 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
     
     private func mapToVolume(_ current: Double) -> Int? {
         guard let a = pointA, let b = pointB else { return nil }
-        // Handle direction automatically
         let (minPitch, maxPitch) = a < b ? (a, b) : (b, a)
         let range = maxPitch - minPitch
         guard range != 0 else { return 0 }
 
         var normalized = (current - minPitch) / range
-        // If A is actually greater than B, invert the mapping
         if a > b {
             normalized = 1.0 - normalized
         }
@@ -533,7 +498,6 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
         } else {
             print("WCSession activated: state=\(activationState.rawValue), reachable=\(session.isReachable)")
         }
-        // On watch app launch, request current track info from iPhone
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             if session.isReachable {
                 print("[Watch] Auto request current track on launch")
@@ -546,7 +510,6 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
         }, errorHandler: { error in
             print("Status request failed: \(error.localizedDescription)")
         })
-        // --- Continuous sync ping to iPhone every few seconds ---
         Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) { _ in
             if session.isReachable {
                 session.sendMessage(["action": "getCurrentTrack"], replyHandler: nil, errorHandler: nil)
@@ -557,7 +520,6 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
     func sessionReachabilityDidChange(_ session: WCSession) {
         guard isAppActive else { return }
         print("WCSession reachability changed: \(session.isReachable)")
-        // --- Begin Patch: Auto-request current track when session becomes reachable ---
         if session.isReachable {
             print("[Watch] Reachable — auto requesting current track")
             session.sendMessage(["action": "getCurrentTrack"], replyHandler: nil, errorHandler: { error in
@@ -569,7 +531,6 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
                 }
             }
         }
-        // --- End Patch ---
         if session.isReachable, let command = queuedCommand {
             sendCommand(command)
             queuedCommand = nil
@@ -607,7 +568,6 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
         }
     }
 
-
     func session(_ session: WCSession, didReceiveMessage message: [String : Any]) {
         guard isAppActive else { return }
         if let action = message["action"] as? String, action == "startRecalibration" {
@@ -634,7 +594,6 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
                let data = Data(base64Encoded: artworkString) {
                 self.artworkData = data
             }
-            // ---- Handle shake configuration keys from iPhone ----
             if let newSensitivity = message["shakeSensitivity"] as? Int {
                 UserDefaults.standard.set(newSensitivity, forKey: "shakeSensitivity")
                 print("[Watch] Updated shake sensitivity → \(newSensitivity)")
@@ -643,7 +602,6 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
                 UserDefaults.standard.set(newType, forKey: "shakeType")
                 print("[Watch] Updated shake type → \(newType == 1 ? "Triple" : "Double")")
             }
-            // ---- End shake configuration handling ----
         }
         #if os(iOS)
         if let finalVolume = message["setVolume"] as? Float {
@@ -700,7 +658,6 @@ class GestureHandler: NSObject, ObservableObject, WCSessionDelegate {
         showVolumeView = false
         if isAppActive { WKInterfaceDevice.current().play(.stop) }
         lastRotationTimestamp = nil
-        // End the extended runtime session
         runtimeSession?.invalidate()
         print("[Runtime] Extended runtime session ended.")
     }
@@ -788,4 +745,3 @@ extension GestureHandler: WKExtendedRuntimeSessionDelegate {
         print("[Runtime] Session invalidated — reason: \(reason.rawValue), error: \(error?.localizedDescription ?? "none")")
     }
 }
-

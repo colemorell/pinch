@@ -290,7 +290,6 @@ struct HomeView: View {
                 .background(Color.white)
                 .clipShape(RoundedRectangle(cornerRadius: corner))
 
-                // Action Button Setup Card
                 VStack(alignment: .leading, spacing: 0) {
                     Image("action-pinch")
                         .resizable()
@@ -428,7 +427,6 @@ struct HomeView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .shadow(color: Color.black.opacity(0.09), radius: 8, x: 0, y: 3)
 
-                // Pinch Tutorial Flow Card
                 VStack(alignment: .leading, spacing: 0) {
                     Image("pinch-tutorial")
                         .resizable()
@@ -569,7 +567,7 @@ struct HomeView: View {
     @State private var skipTapped = false
     @State private var playTapped = false
 
-    // MARK: - Actions (wire to your session handler later)
+    // MARK: - Actions
     private func togglePlayPause() {
         guard musicAccessGranted, isAppleMusicActive, let player = player else { return }
         if isPlaying {
@@ -594,7 +592,6 @@ struct HomeView: View {
 
     private func recalibrateTapped() {
         haptic(style: .medium)
-        // Try to send a message to the paired Apple Watch app using WCSession
         if WCSession.isSupported() {
             let session = WCSession.default
             if session.isPaired && session.isWatchAppInstalled {
@@ -613,7 +610,6 @@ struct HomeView: View {
                 return
             }
         }
-        // fallback: show the old alert if no watch
         showWatchAlert = true
     }
 
@@ -621,7 +617,6 @@ struct HomeView: View {
         let gen = UIImpactFeedbackGenerator(style: style)
         gen.impactOccurred()
     }
-    // (watchRecalibrationAlert removed; alert and confirmationDialog are now attached directly to the main view)
 
     private func updateNowPlaying() {
         guard musicAccessGranted, let player = player else {
@@ -808,7 +803,6 @@ extension Font {
         .system(size: size, weight: weight.systemWeight)
     }
 }
-
 
 // MARK: - UIImage Average Color Extension
 
@@ -1054,7 +1048,6 @@ struct TutorialVideoSheet: View {
     }
 }
 
-
 // MARK: - Action Button Setup Sheet
 
 struct ActionButtonSetupSheet: View {
@@ -1119,7 +1112,6 @@ struct ActionButtonSetupSheet: View {
     }
 }
 
-
 // MARK: - Settings View
 
 struct SettingsView: View {
@@ -1130,7 +1122,6 @@ struct SettingsView: View {
 
     @State private var syncWithAppleMusic: Bool = true
 
-    // Track the last known haptic step for shake sensitivity slider
     @State private var lastHapticStep: Int? = nil
 
     var body: some View {
@@ -1138,13 +1129,11 @@ struct SettingsView: View {
             Color(hex: "#F5F5F5").ignoresSafeArea()
             VStack(spacing: 18) {
                 Spacer().frame(height: 12)
-                // Shake Sensitivity Container
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Shake Sensitivity")
                         .font(.gotham(.medium, size: 16))
                         .foregroundColor(.black)
                         .padding(.bottom, 0)
-                    // Divider line
                     Rectangle()
                         .fill(Color.black.opacity(0.08))
                         .frame(height: 1)
@@ -1160,7 +1149,6 @@ struct SettingsView: View {
                                 let rounded = Int(newValue.rounded())
                                 shakeSensitivity = rounded
                                 print("[Settings] Shake sensitivity updated to \(rounded)")
-                                // --- WCSession sync for shake sensitivity ---
                                 if WCSession.default.isReachable {
                                     WCSession.default.sendMessage(["shakeSensitivity": rounded], replyHandler: nil, errorHandler: { error in
                                         print("[Settings] Failed to send shake sensitivity: \(error.localizedDescription)")
@@ -1168,7 +1156,6 @@ struct SettingsView: View {
                                 } else {
                                     print("[Settings] Watch not reachable for shake sensitivity update.")
                                 }
-                                // --- End WCSession sync ---
                                 if lastHapticStep != rounded {
                                     let generator = UIImpactFeedbackGenerator(style: .light)
                                     generator.impactOccurred()
@@ -1187,7 +1174,6 @@ struct SettingsView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .padding(.horizontal, 20)
 
-                // Shake Type Container
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Shake Type")
                         .font(.gotham(.medium, size: 16))
@@ -1196,7 +1182,6 @@ struct SettingsView: View {
                         .padding(.top, 2)
                         .padding(.leading, 0)
                     VStack(spacing: 0) {
-                        // Double Shake Row
                         HStack {
                             Text("Double Shake")
                                 .font(.gotham(.book, size: 14))
@@ -1207,7 +1192,6 @@ struct SettingsView: View {
                                 set: { val in
                                     if val {
                                         shakeType = 0
-                                        // --- WCSession sync for shakeType ---
                                         if WCSession.default.isReachable {
                                             WCSession.default.sendMessage(["shakeType": shakeType], replyHandler: nil, errorHandler: { error in
                                                 print("[Settings] Failed to send shake type: \(error.localizedDescription)")
@@ -1215,19 +1199,16 @@ struct SettingsView: View {
                                         } else {
                                             print("[Settings] Watch not reachable for shake type update.")
                                         }
-                                        // --- End WCSession sync ---
                                     }
                                 }
                             ))
                         }
                         .padding(.vertical, 12)
                         .padding(.horizontal, 2)
-                        // Divider line
                         Rectangle()
                             .fill(Color.black.opacity(0.08))
                             .frame(height: 1)
                             .padding(.horizontal, 2)
-                        // Triple Shake Row
                         HStack {
                             Text("Triple Shake")
                                 .font(.gotham(.book, size: 14))
@@ -1238,7 +1219,6 @@ struct SettingsView: View {
                                 set: { val in
                                     if val {
                                         shakeType = 1
-                                        // --- WCSession sync for shakeType ---
                                         if WCSession.default.isReachable {
                                             WCSession.default.sendMessage(["shakeType": shakeType], replyHandler: nil, errorHandler: { error in
                                                 print("[Settings] Failed to send shake type: \(error.localizedDescription)")
@@ -1246,7 +1226,6 @@ struct SettingsView: View {
                                         } else {
                                             print("[Settings] Watch not reachable for shake type update.")
                                         }
-                                        // --- End WCSession sync ---
                                     }
                                 }
                             ))
@@ -1260,7 +1239,6 @@ struct SettingsView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .padding(.horizontal, 20)
 
-                // Sync with Apple Music Container
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Apple Music Integration")
                         .font(.gotham(.medium, size: 16))
@@ -1281,7 +1259,6 @@ struct SettingsView: View {
                                     switch status {
                                     case .notDetermined:
                                         MPMediaLibrary.requestAuthorization { result in
-                                            // You may handle the result if needed
                                         }
                                     case .denied, .restricted:
                                         if let settingsURL = URL(string: UIApplication.openSettingsURLString) {
@@ -1291,7 +1268,6 @@ struct SettingsView: View {
                                         syncWithAppleMusic = true
                                     }
                                 } else {
-                                    // Toggled off: just update the state variable
                                     syncWithAppleMusic = false
                                 }
                             }
@@ -1309,7 +1285,6 @@ struct SettingsView: View {
 
                 Spacer()
             }
-            // Footer text
             Text("Version 1.0")
                 .font(.gotham(.book, size: 11))
                 .foregroundColor(.gray)

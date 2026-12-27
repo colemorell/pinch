@@ -48,15 +48,13 @@ struct TutorialView: View {
     }
 
     var pageCount: Int {
-        // Always return 4 for first-time tutorial, 3 otherwise (but keep 4 for first-time full flow)
         if !hasSeenTutorial {
-            return 6 // include Access Denied (case 5)
+            return 6
         } else {
             return 3
         }
     }
 
-    // Fade transition
     var pageTransition: AnyTransition {
         .asymmetric(insertion: .opacity.animation(.easeInOut), removal: .opacity.animation(.easeInOut))
     }
@@ -65,7 +63,6 @@ struct TutorialView: View {
     private func getPageView(for index: Int) -> some View {
         switch index {
         case 0:
-            // Meet Pinch
             let title = "Meet Pinch"
             let description = "Control your music with motion, no buttons, screens, or voice commands. Just a simple shake and a turn of your wrist. "
             TutorialPageView(
@@ -90,7 +87,6 @@ struct TutorialView: View {
             )
             .onAppear { print("Tutorial Step 0: Meet Pinch") }
         case 1:
-            // Apple Music Access
             let title = "Apple Music Access"
             let description = "Pinch needs access to your Apple Music to control playback and volume seamlessly."
             TutorialPageView(
@@ -114,7 +110,6 @@ struct TutorialView: View {
             )
             .onAppear { print("Tutorial Step 1: Apple Music Access") }
         case 2:
-            // How it works (with Continue + Learn More)
             let title = "How it works"
             let description = "Pinch uses your Apple Watch’s motion sensors to track your wrist movement and adjust volume accordingly."
             TutorialPageView(
@@ -161,7 +156,6 @@ struct TutorialView: View {
             )
             .onAppear { print("Tutorial Step 2: How it works") }
         case 3:
-            // You're all set
             let title = "You're all set"
             let description = "Make sure to download the app on your watch."
             TutorialPageView(
@@ -254,7 +248,6 @@ Once access is granted, the tutorial will automatically continue.
                     musicAccessGranted = true
                     hasSeenTutorial = false
                     previousPage = currentPage
-                    // After Apple Music access, transition to How it works (2)
                     withAnimation(.easeInOut) { currentPage = 2 }
                     print("Transitioned to page \(currentPage)")
                 } else {
@@ -305,7 +298,6 @@ struct TutorialViewLite: View {
         return 3
     }
 
-    // Fade transition
     var pageTransition: AnyTransition {
         .asymmetric(insertion: .opacity.animation(.easeInOut), removal: .opacity.animation(.easeInOut))
     }

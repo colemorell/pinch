@@ -26,7 +26,6 @@ struct ContentView: View {
             let topPadding: CGFloat = 8
 
             ZStack(alignment: .top) {
-                // Blurred background image with black overlay
                 if let data = gestureHandler.artworkData, let uiImage = UIImage(data: data) {
                     Image(uiImage: uiImage)
                         .resizable()
@@ -70,7 +69,7 @@ struct ContentView: View {
                                 .opacity(0.5)
                         }
                     }
-                    .padding(.top, topPadding + 18) // Move cover art further down
+                    .padding(.top, topPadding + 18)
 
                     GeometryReader { geo in
                         let titleText = gestureHandler.trackName.isEmpty ? "Not Playing" : gestureHandler.trackName
@@ -113,7 +112,7 @@ struct ContentView: View {
                                 isGlobalScrollPaused: $isGlobalScrollPaused
                             ))
                             .frame(width: geo.size.width, alignment: .center)
-                            .padding(.top, screenWidth < 170 ? -4 : -2) // Reduce space above artist name
+                            .padding(.top, screenWidth < 170 ? -4 : -2)
                     }
                     .frame(height: 16)
                     .padding(.bottom, -4)
@@ -130,7 +129,7 @@ struct ContentView: View {
                         Spacer()
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.top, screenWidth < 170 ? 4 : 8) // Move buttons upward
+                    .padding(.top, screenWidth < 170 ? 4 : 8)
                 }
                 .padding(.top, 0)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -154,7 +153,6 @@ struct ContentView: View {
                 let session = WCSession.default
                 session.delegate = gestureHandler
                 session.activate()
-                // Request current song info when watch app opens (separate from calibration logic, runs once)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                     if WCSession.default.isReachable {
                         WCSession.default.sendMessage(["action": "getCurrentTrack"], replyHandler: nil, errorHandler: nil)
@@ -162,8 +160,6 @@ struct ContentView: View {
                 }
             }
 
-            // Automatically open calibration view if no calibration data in UserDefaults,
-            // but wait until after the UI has fully loaded so NavigationView hierarchy is ready.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
                 let hasWristDown = UserDefaults.standard.object(forKey: "wristDownGravityZ") != nil
                 let hasViewing = UserDefaults.standard.object(forKey: "viewingGravityZ") != nil
@@ -175,17 +171,14 @@ struct ContentView: View {
                 }
             }
 
-            // --- Frequent ping timer to fetch current track info ---
             pingTimer?.invalidate()
             pingTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { _ in
                 if WCSession.default.isReachable {
                     WCSession.default.sendMessage(["action": "getCurrentTrack"], replyHandler: nil, errorHandler: nil)
                 } else {
-                    // As a fallback, try updating application context (non-immediate but keeps state in sync)
                     do {
                         try WCSession.default.updateApplicationContext(["action": "getCurrentTrack"])
                     } catch {
-                        // Ignore errors; session may not be fully active yet
                     }
                 }
             }
@@ -231,7 +224,6 @@ class WatchSessionHandler: NSObject, WCSessionDelegate {
             onStartRecalibration?()
         }
     }
-    // Handle messages with reply handler (for calibration trigger from iPhone)
     func session(_ session: WCSession, didReceiveMessage message: [String : Any], replyHandler: @escaping ([String : Any]) -> Void) {
         if let action = message["action"] as? String, action == "startRecalibration" {
             print("[Watch] Received startRecalibration message from iPhone.")
@@ -243,7 +235,6 @@ class WatchSessionHandler: NSObject, WCSessionDelegate {
             replyHandler(["status": "unknown"])
         }
     }
-    // Handle receiving application context from iPhone
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String : Any]) {
         print("[Watch] Received application context: \(applicationContext)")
         DispatchQueue.main.async {
@@ -269,10 +260,8 @@ class WatchSessionHandler: NSObject, WCSessionDelegate {
     ContentView()
 }
 
-
 // MARK: - MarqueeText Modifier
 
-/// MarqueeText: A robust SwiftUI ViewModifier for scrolling long text horizontally with coordinated pause/resume logic and fade edges.
 struct MarqueeText: ViewModifier {
     var speed: Double
     var delay: Double
@@ -289,14 +278,12 @@ struct MarqueeText: ViewModifier {
 
     private let gap: CGFloat = 40
     private let leftPaddingOffset: CGFloat = 16
-    // Shared static state for coordination
     private static var marqueesAtLeft: Int = 0
     private static var isWaiting: Bool = false
 
     func body(content: Content) -> some View {
         GeometryReader { geo in
             let limit = min(characterLimitTitle, characterLimitArtist)
-            // Use text width for overflow, but fallback to character count for fast check
             if textContent.count <= limit {
                 HStack {
                     Spacer()
@@ -320,7 +307,6 @@ struct MarqueeText: ViewModifier {
                                         startScrollIfNeeded()
                                     }
                                     .onChange(of: textContent) { _ in
-                                        // Reset animation on text change
                                         opacity = 0
                                         animOffset = 0
                                         isAnimating = false
@@ -393,7 +379,6 @@ struct MarqueeText: ViewModifier {
 
     private func pauseAtLeftEdge(totalDistance: CGFloat, duration: Double) {
         NotificationCenter.default.post(name: NSNotification.Name("MarqueeReachedLeftEdge"), object: nil)
-        // Resume will be handled by handleLeftEdgeNotification
     }
 
     private func handleLeftEdgeNotification() {
@@ -423,7 +408,6 @@ struct MarqueeText: ViewModifier {
         }
     }
 }
-
 
 // MARK: - Button Views for Playback Controls
 extension ContentView {
@@ -487,4 +471,3 @@ extension ContentView {
         }
     }
 }
-
